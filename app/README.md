@@ -6,9 +6,9 @@ Create the project in Android Studio (Empty Views Activity, Kotlin, minimum SDK 
 
 ## File split between A and B
 
-A and B work in the same project, so each file has one owner. Suggested package: `com.sixtyseven.counter`.
+A and B work in the same project, so each file has one owner. Suggested package: `com.sixseven.counter`.
 
-| Path (under `app/src/main/java/com/sixtyseven/counter/`) | Owner | What it holds |
+| Path (under `app/src/main/java/com/sixseven/counter/`) | Owner | What it holds |
 | --- | --- | --- |
 | `pose/PoseTracker.kt` | A | MediaPipe setup, returns a `LandmarkFrame` per camera frame |
 | `pose/LandmarkFrame.kt` | A (agreed with B) | The shared frame type below |

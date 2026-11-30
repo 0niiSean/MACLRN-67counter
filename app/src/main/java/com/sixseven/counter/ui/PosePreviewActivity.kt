@@ -1,0 +1,260 @@
+package com.sixseven.counter.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import com.sixseven.counter.R
+import com.sixseven.counter.counter.ModelCounter
+import com.sixseven.counter.counter.RepCounter
+import com.sixseven.counter.counter.RuleCounter
+import com.sixseven.counter.pose.LandmarkFrame
+import com.sixseven.counter.pose.PoseTracker
+import java.io.File
+
+/**
+ * Standalone host so pose tracking and the live count can be checked before
+ * Member B's record screen exists. B's RecordScreen should take the launcher
+ * intent and use [PoseTracker], [PoseOverlayView], and a [RepCounter] the same way.
+ *
+ * The rule counter runs unless app storage contains 67counter.tflite, or the
+ * activity was started with extra "model_path". The rule count remains available
+ * when the model is missing or fails.
+ */
+class PosePreviewActivity : AppCompatActivity() {
+
+    private enum class Phase { IDLE, COUNTDOWN, RECORDING, DONE }
+
+    private val ui = Handler(Looper.getMainLooper())
+    private val ruleCounter = RuleCounter()
+    private var modelCounter: ModelCounter? = null
+    private var useModel = false
+    private var phase = Phase.IDLE
+    private var countdown = 3
+    private var recordingStartUptimeMs = 0L
+    private var lastFrame: LandmarkFrame? = null
+    private var lastImageWidth = 0
+    private var lastImageHeight = 0
+
+    private lateinit var tracker: PoseTracker
+    private lateinit var overlay: PoseOverlayView
+    private lateinit var statusText: TextView
+    private lateinit var startButton: Button
+    private lateinit var modelButton: Button
+
+    private val requestCamera = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) tracker.bind(this, findViewById(R.id.previewView))
+        else statusText.text = "Camera permission is required to track the pose."
+    }
+
+    private val countdownTick = object : Runnable {
+        override fun run() {
+            if (phase != Phase.COUNTDOWN) return
+            countdown -= 1
+            if (countdown <= 0) beginRecording()
+            else {
+                statusText.text = "Get ready $countdown"
+                ui.postDelayed(this, 1000L)
+            }
+        }
+    }
+
+    private val recordingTick = object : Runnable {
+        override fun run() {
+            if (phase != Phase.RECORDING) return
+            val elapsedMs = SystemClock.uptimeMillis() - recordingStartUptimeMs
+            val remainingMs = (RECORD_MS - elapsedMs).coerceAtLeast(0L)
+            if (remainingMs <= 0L) {
+                finishRecording(activeCounter().count)
+            } else {
+                val secondsLeft = (remainingMs + 999L) / 1000L
+                val count = activeCounter().count
+                statusText.text = "${secondsLeft}s left • $count reps"
+                ui.postDelayed(this, 100L)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_pose_preview)
+
+        overlay = findViewById(R.id.poseOverlay)
+        statusText = findViewById(R.id.statusText)
+        startButton = findViewById(R.id.startButton)
+        modelButton = findViewById(R.id.modelButton)
+        val previewView = findViewById<PreviewView>(R.id.previewView)
+        previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
+        previewView.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+
+        tracker = PoseTracker(this, object : PoseTracker.PoseListener {
+            override fun onSample(sample: com.sixseven.counter.pose.PoseSample) {
+                onPose(sample)
+            }
+
+            override fun onError(message: String) {
+                statusText.text = message
+            }
+        })
+
+        startButton.setOnClickListener { startRun() }
+        findViewById<Button>(R.id.resetButton).setOnClickListener { resetRun() }
+        modelButton.setOnClickListener { toggleModel() }
+        refreshModelButton()
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            tracker.bind(this, previewView)
+        } else {
+            requestCamera.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun startRun() {
+        if (phase == Phase.COUNTDOWN || phase == Phase.RECORDING) return
+        ui.removeCallbacks(recordingTick)
+        ruleCounter.reset()
+        modelCounter?.reset()
+        phase = Phase.COUNTDOWN
+        countdown = 3
+        statusText.text = "Get ready $countdown"
+        render(repCompleted = false)
+        ui.removeCallbacks(countdownTick)
+        ui.postDelayed(countdownTick, 1000L)
+    }
+
+    private fun beginRecording() {
+        phase = Phase.RECORDING
+        ruleCounter.reset()
+        modelCounter?.reset()
+        val now = SystemClock.uptimeMillis()
+        recordingStartUptimeMs = now
+        tracker.recordingOriginUptimeMs = now
+        statusText.text = "30s left • 0 reps"
+        render(repCompleted = false)
+        ui.removeCallbacks(recordingTick)
+        ui.post(recordingTick)
+    }
+
+    private fun finishRecording(count: Int) {
+        if (phase != Phase.RECORDING) return
+        ui.removeCallbacks(recordingTick)
+        phase = Phase.DONE
+        val perMinute = count * 2
+        val source = if (activeCounter() is ModelCounter) "model" else "rule"
+        statusText.text = "Done. $count reps ($perMinute per minute, $source count)"
+    }
+
+    private fun resetRun() {
+        ui.removeCallbacks(countdownTick)
+        ui.removeCallbacks(recordingTick)
+        phase = Phase.IDLE
+        ruleCounter.reset()
+        modelCounter?.reset()
+        statusText.text = "Point the phone so both arms stay in frame."
+        render(repCompleted = false)
+    }
+
+    private fun onPose(sample: com.sixseven.counter.pose.PoseSample) {
+        lastImageWidth = sample.imageWidth
+        lastImageHeight = sample.imageHeight
+        lastFrame = sample.frame
+        if (phase != Phase.RECORDING || sample.frame == null || sample.tMs < 0L) {
+            render(repCompleted = false)
+            return
+        }
+        val elapsedMs = SystemClock.uptimeMillis() - recordingStartUptimeMs
+        if (elapsedMs >= RECORD_MS) {
+            finishRecording(activeCounter().count)
+            render(repCompleted = false)
+            return
+        }
+
+        val rep = try {
+            activeCounter().onFrame(sample.frame)
+        } catch (error: RuntimeException) {
+            useModel = false
+            refreshModelButton()
+            Toast.makeText(this, "Model failed. Using the rule count.", Toast.LENGTH_LONG).show()
+            ruleCounter.onFrame(sample.frame)
+        }
+        render(repCompleted = rep)
+    }
+
+    private fun render(repCompleted: Boolean) {
+        overlay.render(lastFrame, lastImageWidth, lastImageHeight, repCompleted, activeCounter().count)
+    }
+
+    private fun activeCounter(): RepCounter {
+        val model = modelCounter
+        return if (useModel && model != null) model else ruleCounter
+    }
+
+    private fun toggleModel() {
+        if (phase == Phase.COUNTDOWN || phase == Phase.RECORDING) return
+        val file = modelFile()
+        if (file == null) {
+            Toast.makeText(this, "No 67counter.tflite yet. The rule count stays on.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (modelCounter == null) {
+            try {
+                modelCounter = ModelCounter(file)
+            } catch (error: RuntimeException) {
+                Toast.makeText(this, "Could not load the model. ${error.message}", Toast.LENGTH_LONG).show()
+                return
+            }
+        }
+        useModel = !useModel
+        ruleCounter.reset()
+        modelCounter?.reset()
+        refreshModelButton()
+        render(repCompleted = false)
+    }
+
+    private fun refreshModelButton() {
+        val available = modelFile() != null || modelCounter != null
+        modelButton.isEnabled = available
+        modelButton.text = when {
+            useModel -> "Using model"
+            available -> "Use model"
+            else -> "Rule count"
+        }
+    }
+
+    private fun modelFile(): File? {
+        val extra = intent.getStringExtra(EXTRA_MODEL_PATH)
+        val candidates = listOfNotNull(
+            extra?.let { File(it) },
+            File(filesDir, MODEL_FILE_NAME),
+            getExternalFilesDir(null)?.let { File(it, MODEL_FILE_NAME) },
+        )
+        return candidates.firstOrNull { it.isFile }
+    }
+
+    override fun onDestroy() {
+        ui.removeCallbacks(countdownTick)
+        ui.removeCallbacks(recordingTick)
+        tracker.close()
+        modelCounter?.close()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_MODEL_PATH = "model_path"
+        private const val MODEL_FILE_NAME = "67counter.tflite"
+        private const val RECORD_MS = 30_000L
+    }
+}
