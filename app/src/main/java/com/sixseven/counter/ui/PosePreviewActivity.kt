@@ -49,6 +49,7 @@ class PosePreviewActivity : AppCompatActivity() {
     private val recordedFrames = mutableListOf<LandmarkFrame>()
     private var lastImageWidth = 0
     private var lastImageHeight = 0
+    private var previewMirrored = false
 
     private lateinit var tracker: PoseTracker
     private lateinit var overlay: PoseOverlayView
@@ -215,6 +216,7 @@ class PosePreviewActivity : AppCompatActivity() {
         lastImageWidth = sample.imageWidth
         lastImageHeight = sample.imageHeight
         lastFrame = sample.frame
+        previewMirrored = sample.previewMirrored
         if (phase != Phase.RECORDING || sample.frame == null || sample.tMs < 0L) {
             render(repCompleted = false)
             return
@@ -240,7 +242,14 @@ class PosePreviewActivity : AppCompatActivity() {
     }
 
     private fun render(repCompleted: Boolean) {
-        overlay.render(lastFrame, lastImageWidth, lastImageHeight, repCompleted, activeCounter().count)
+        overlay.render(
+            lastFrame,
+            lastImageWidth,
+            lastImageHeight,
+            previewMirrored,
+            repCompleted,
+            activeCounter().count,
+        )
     }
 
     private fun activeCounter(): RepCounter {
