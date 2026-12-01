@@ -3,6 +3,7 @@
 
     <!-- B adds INTERNET and the cleartext network config when the upload screen lands. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
@@ -13,15 +14,24 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Counter">
 
-        <!-- B moves the launcher to the start screen. Remove this intent filter then. -->
         <activity
             android:name=".ui.PosePreviewActivity"
             android:exported="true"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.ResultActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.LeaderboardActivity"
+            android:exported="false" />
     </application>
 </manifest>

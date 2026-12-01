@@ -20,6 +20,9 @@ import com.sixseven.counter.counter.RuleCounter
 import com.sixseven.counter.pose.LandmarkFrame
 import com.sixseven.counter.pose.PoseTracker
 import java.io.File
+import android.content.Intent
+import com.sixseven.counter.net.ApiClient
+import com.sixseven.counter.net.RunPayload
 
 /**
  * Standalone host so pose tracking and the live count can be checked before
@@ -42,6 +45,7 @@ class PosePreviewActivity : AppCompatActivity() {
     private var countdown = 3
     private var recordingStartUptimeMs = 0L
     private var lastFrame: LandmarkFrame? = null
+    private val recordedFrames = mutableListOf<LandmarkFrame>()
     private var lastImageWidth = 0
     private var lastImageHeight = 0
 
@@ -137,6 +141,7 @@ class PosePreviewActivity : AppCompatActivity() {
 
     private fun beginRecording() {
         phase = Phase.RECORDING
+        recordedFrames.clear()
         ruleCounter.reset()
         modelCounter?.reset()
         val now = SystemClock.uptimeMillis()
@@ -152,9 +157,36 @@ class PosePreviewActivity : AppCompatActivity() {
         if (phase != Phase.RECORDING) return
         ui.removeCallbacks(recordingTick)
         phase = Phase.DONE
-        val perMinute = count * 2
-        val source = if (activeCounter() is ModelCounter) "model" else "rule"
-        statusText.text = "Done. $count reps ($perMinute per minute, $source count)"
+
+        android.util.Log.i("67counter", "Captured ${recordedFrames.size} pose frames")
+
+        if (recordedFrames.isNotEmpty()) {
+            val frames = recordedFrames.toList()
+            val durationSeconds = RECORD_MS / 1000.0
+
+            Thread {
+                try {
+                    val payload = RunPayload.toJson(
+                        userName = intent.getStringExtra(EXTRA_PLAYER_NAME) ?: "Guest",
+                        device = android.os.Build.MODEL,
+                        fps = frames.size / durationSeconds,
+                        durationSeconds = durationSeconds,
+                        repCount = count,
+                        frames = frames,
+                    )
+                    val status = ApiClient.uploadRun(payload)
+                    android.util.Log.i("67counter", "Run upload: HTTP $status")
+                } catch (error: Exception) {
+                    android.util.Log.e("67counter", "Run upload failed", error)
+                }
+            }.start()
+        }
+        
+        val resultIntent = Intent(this, ResultActivity::class.java)
+            .putExtra(ResultActivity.EXTRA_REP_COUNT, count)
+
+        startActivity(resultIntent)
+        finish()
     }
 
     private fun resetRun() {
@@ -182,6 +214,8 @@ class PosePreviewActivity : AppCompatActivity() {
             return
         }
 
+        recordedFrames.add(sample.frame)
+        
         val rep = try {
             activeCounter().onFrame(sample.frame)
         } catch (error: RuntimeException) {
@@ -253,6 +287,7 @@ class PosePreviewActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_PLAYER_NAME = "player_name"
         const val EXTRA_MODEL_PATH = "model_path"
         private const val MODEL_FILE_NAME = "67counter.tflite"
         private const val RECORD_MS = 30_000L
