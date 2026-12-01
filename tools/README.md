@@ -34,11 +34,12 @@ Fake runs are for plumbing and smoke tests only. Keep them under `data/fake/` an
 python -m venv tools/.venv                      # Windows with several versions: py -3.13 -m venv tools/.venv
 tools/.venv/Scripts/activate                    # macOS/Linux: source tools/.venv/bin/activate
 pip install -r tools/requirements-video.txt
-python tools/record_run.py --folder "<path to 67 Recordings>"
 ```
 
 4. Put the pose model in `data/pose_landmarker_lite.task` (the script prints the download link if it is missing).
-5. Run `python tools/record_run.py --check` and raise only your left hand. If it prints SWAPPED, the setting is fixed for you, so run it once more.
+5. Run `python tools/record_run.py`. The first time it asks for the folder path, shows your cameras so you can press the number of the one you want, and runs a left/right test where you raise only your left hand.
+
+These answers are saved on your laptop only. Change them with `--folder "<path>"`, `--pick-camera`, or `--check`. `--camera 1` uses another camera one time. Camera numbers can change when you plug or unplug a webcam, so pick again if the wrong one shows. If you skip the folder, runs stay on your laptop and the script warns you.
 
 **Record**
 
@@ -46,7 +47,15 @@ python tools/record_run.py --folder "<path to 67 Recordings>"
 python tools/record_run.py
 ```
 
-Answer the prompts, press SPACE in the preview window, wait for the countdown, and do the motion for 30 seconds. Keep shoulders, elbows, and wrists inside the preview. Type your hand count (each time your left hand reaches the top), then keep or discard the run. Press Q to cancel.
+1. Type your name, then pick each condition by number (Enter repeats the last choice).
+2. A camera window opens. Click it and press **SPACE**.
+3. Walk to your spot during the 10 second countdown (a beep each second). `--countdown 15` gives more time.
+4. Do the motion from the **long high beep** until the **long low beep** (30 seconds). Three short beeps warn you before the end. Count your left hand tops, and keep shoulders, elbows, and wrists inside the picture.
+5. Type your count, then save or throw away the run. Q cancels while the window is open.
+
+Turn the laptop volume up so you can hear the beeps. The first screen shows the camera speed; add light if it says TOO SLOW.
+
+Every saved run also keeps a copy of its `.json` in `data/backup/`, and the script warns you if a file did not reach the folder. To remove a bad run, delete both its `.mp4` and `.json`.
 
 Files go to `<folder>/<your name>/`. Wait for Drive to finish syncing before closing the laptop.
 

@@ -22,8 +22,10 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -110,9 +112,34 @@ def hands_up(frames: list[dict], margin: float = 0.3) -> tuple[int, int]:
     return sum(s > margin for s in signal), sum(s < -margin for s in signal)
 
 
+@contextmanager
+def quiet_native_logs():
+    """Hide the log lines MediaPipe and LiteRT write straight to the error stream.
+
+    Python errors are not affected, they are shown after the stream is restored.
+    """
+    sys.stderr.flush()
+    saved = os.dup(2)
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, 2)
+        yield
+    finally:
+        sys.stderr.flush()
+        os.dup2(saved, 2)
+        os.close(saved)
+        os.close(devnull)
+
+
 def extract_frames(video: Path, model: Path, start_s: float, mirrored: bool,
                    full_run: bool = True) -> tuple[list[dict], float, int]:
     """Returns (frames with a detected pose, sampling fps, frames examined)."""
+    with quiet_native_logs():
+        return _extract_frames(video, model, start_s, mirrored, full_run)
+
+
+def _extract_frames(video: Path, model: Path, start_s: float, mirrored: bool,
+                    full_run: bool) -> tuple[list[dict], float, int]:
     import cv2
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
