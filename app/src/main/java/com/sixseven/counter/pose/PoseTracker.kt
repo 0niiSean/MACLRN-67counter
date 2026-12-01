@@ -138,7 +138,8 @@ class PoseTracker(
         try {
             if (closed || landmarker == null) return
             val raw = rgbaBitmap(image) ?: return
-            val upright = uprightBitmap(raw, image.imageInfo.rotationDegrees, frontCamera)
+            // not mirrored, so MediaPipe's left wrist is the person's left wrist (docs/data_format.md)
+            val upright = uprightBitmap(raw, image.imageInfo.rotationDegrees)
             if (upright !== raw) raw.recycle()
 
             val timestamp = nextTimestamp()
@@ -171,6 +172,7 @@ class PoseTracker(
             imageWidth = width,
             imageHeight = height,
             frame = toFrame(result, tMs),
+            previewMirrored = frontCamera,
         )
         mainHandler.post {
             if (!closed) listener.onSample(sample)
@@ -198,12 +200,9 @@ class PoseTracker(
         return bitmap
     }
 
-    private fun uprightBitmap(source: Bitmap, rotationDegrees: Int, mirror: Boolean): Bitmap {
-        if (rotationDegrees == 0 && !mirror) return source
-        val matrix = Matrix().apply {
-            postRotate(rotationDegrees.toFloat())
-            if (mirror) postScale(-1f, 1f)
-        }
+    private fun uprightBitmap(source: Bitmap, rotationDegrees: Int): Bitmap {
+        if (rotationDegrees == 0) return source
+        val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
         return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
     }
 
@@ -262,4 +261,6 @@ class PoseSample(
     val imageWidth: Int,
     val imageHeight: Int,
     val frame: LandmarkFrame?,
+    /** The front camera preview is shown mirrored, so the overlay must flip x. */
+    val previewMirrored: Boolean,
 )

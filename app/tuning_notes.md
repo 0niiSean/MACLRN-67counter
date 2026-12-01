@@ -16,7 +16,7 @@ These match `tools/rule_counter.py`. They have not been tuned on hand-counted ru
 | smooth | 3 frames | Moving average on the wrist signal |
 | min_gap_ms | 150 | Shortest time allowed between two counted reps |
 
-Signal: `(right wrist y - left wrist y) / shoulder width`. Image y grows downward. A rep is counted when the right hand has been up and the left hand then reaches the top. That is one full cycle, and it matches the hand-count rule (count each time the left hand reaches the top).
+Signal: `(right wrist y - left wrist y) / shoulder width`. Image y grows downward. A rep is counted each time the left hand reaches the top, including the first. The right hand must go up before the next one can count. This matches the rep definition in `docs/data_format.md`.
 
 ## How the 10-run check works
 

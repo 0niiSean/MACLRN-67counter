@@ -1,0 +1,3 @@
+# Only for tools/video_to_run.py
+mediapipe
+numpy

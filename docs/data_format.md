@@ -42,6 +42,8 @@ Six MediaPipe Pose landmarks are recorded per frame, in this fixed order.
 
 Coordinates are MediaPipe normalized values (x and y in 0 to 1, relative to image width and height).
 
+Detect on a **non mirrored, portrait 3:4 image** (for example 480 x 640), so that `left_wrist` is the person's own left wrist and the numbers match between the phone and recorded videos. A mirrored selfie preview on screen is fine, but do not mirror the image given to MediaPipe.
+
 ## Upload payload (POST /runs)
 
 ```json

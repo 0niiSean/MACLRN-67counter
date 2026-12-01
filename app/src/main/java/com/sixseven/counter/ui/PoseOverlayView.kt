@@ -17,6 +17,8 @@ import android.graphics.Typeface
  *
  * [imageWidth] and [imageHeight] are the upright image PoseTracker sent to MediaPipe.
  * Points are mapped with the same center-crop the preview uses (FILL_CENTER).
+ * The landmarks come from a non-mirrored image. When the preview is mirrored
+ * (front camera), x is flipped here so the skeleton lines up with it.
  */
 class PoseOverlayView @JvmOverloads constructor(
     context: Context,
@@ -26,6 +28,7 @@ class PoseOverlayView @JvmOverloads constructor(
     private var frame: LandmarkFrame? = null
     private var imageWidth = 0
     private var imageHeight = 0
+    private var mirrored = false
     private var count = 0
     private var flashUntilMs = 0L
 
@@ -67,10 +70,12 @@ class PoseOverlayView @JvmOverloads constructor(
         frame: LandmarkFrame?,
         imageWidth: Int,
         imageHeight: Int,
+        mirrored: Boolean,
         repCompleted: Boolean,
         count: Int,
     ) {
         this.frame = frame
+        this.mirrored = mirrored
         if (imageWidth > 0 && imageHeight > 0) {
             this.imageWidth = imageWidth
             this.imageHeight = imageHeight
@@ -141,7 +146,10 @@ class PoseOverlayView @JvmOverloads constructor(
         canvas.drawRect(inset, inset, width - inset, height - inset, flashPaint)
     }
 
-    private fun mapX(normalized: Float): Float = map(normalized, imageWidth, width)
+    private fun mapX(normalized: Float): Float {
+        val x = map(normalized, imageWidth, width)
+        return if (mirrored) width - x else x  // the center crop is symmetric
+    }
 
     private fun mapY(normalized: Float): Float = map(normalized, imageHeight, height)
 

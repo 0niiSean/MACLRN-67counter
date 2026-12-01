@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -20,6 +21,7 @@ import com.sixseven.counter.counter.RuleCounter
 import com.sixseven.counter.pose.LandmarkFrame
 import com.sixseven.counter.pose.PoseTracker
 import java.io.File
+import java.net.HttpURLConnection
 import android.content.Intent
 import com.sixseven.counter.net.ApiClient
 import com.sixseven.counter.net.RunPayload
@@ -49,6 +51,8 @@ class PosePreviewActivity : AppCompatActivity() {
     private val recordedFrames = mutableListOf<LandmarkFrame>()
     private var lastImageWidth = 0
     private var lastImageHeight = 0
+    private var previewMirrored = false
+    private var resultDialog: AlertDialog? = null
 
     private lateinit var tracker: PoseTracker
     private lateinit var overlay: PoseOverlayView
@@ -161,29 +165,6 @@ class PosePreviewActivity : AppCompatActivity() {
 
         android.util.Log.i("67counter", "Captured ${recordedFrames.size} pose frames")
 
-        val playerName = intent.getStringExtra(EXTRA_PLAYER_NAME)?.trim()
-        if (!playerName.isNullOrEmpty() && recordedFrames.isNotEmpty()) {
-            val frames = recordedFrames.toList()
-            val durationSeconds = RECORD_MS / 1000.0
-
-            Thread {
-                try {
-                    val payload = RunPayload.toJson(
-                        userName = intent.getStringExtra(EXTRA_PLAYER_NAME) ?: "Guest",
-                        device = android.os.Build.MODEL,
-                        fps = frames.size / durationSeconds,
-                        durationSeconds = durationSeconds,
-                        repCount = count,
-                        frames = frames,
-                    )
-                    val status = ApiClient.uploadRun(payload)
-                    android.util.Log.i("67counter", "Run upload: HTTP $status")
-                } catch (error: Exception) {
-                    android.util.Log.e("67counter", "Run upload failed", error)
-                }
-            }.start()
-        }
-        
         val resultView = layoutInflater.inflate(R.layout.dialog_run_result, null)
         val label = if (count == 1) "rep" else "reps"
         resultView.findViewById<TextView>(R.id.dialogScore).text = count.toString()
@@ -199,6 +180,56 @@ class PosePreviewActivity : AppCompatActivity() {
         }
 
         resultDialog.show()
+        this.resultDialog = resultDialog
+        startUpload(resultView, count)
+    }
+
+    /** Uploads the run just recorded. Retry sends the same frames again. */
+    private fun startUpload(resultView: View, count: Int) {
+        val status = resultView.findViewById<TextView>(R.id.uploadStatus)
+        val retry = resultView.findViewById<Button>(R.id.retryButton)
+        val playerName = intent.getStringExtra(EXTRA_PLAYER_NAME)?.trim()
+        if (playerName.isNullOrEmpty()) return  // practice screen, nothing to upload
+        val frames = recordedFrames.toList()
+        if (frames.isEmpty()) {
+            status.visibility = View.VISIBLE
+            status.text = "No pose was captured, so there is nothing to upload."
+            return
+        }
+        val durationSeconds = RECORD_MS / 1000.0
+
+        fun upload() {
+            status.visibility = View.VISIBLE
+            status.text = "Uploading..."
+            retry.visibility = View.GONE
+            Thread {
+                val problem = try {
+                    val payload = RunPayload.toJson(
+                        userName = playerName,
+                        device = android.os.Build.MODEL,
+                        fps = frames.size / durationSeconds,
+                        durationSeconds = durationSeconds,
+                        repCount = count,
+                        frames = frames,
+                    )
+                    val code = ApiClient.uploadRun(payload)
+                    android.util.Log.i("67counter", "Run upload: HTTP $code")
+                    if (code == HttpURLConnection.HTTP_CREATED) null
+                    else "Upload failed. The server answered HTTP $code."
+                } catch (error: Exception) {
+                    android.util.Log.e("67counter", "Run upload failed", error)
+                    "Upload failed. Could not reach the server."
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    status.text = problem ?: "Score uploaded."
+                    retry.visibility = if (problem == null) View.GONE else View.VISIBLE
+                }
+            }.start()
+        }
+
+        retry.setOnClickListener { upload() }
+        upload()
     }
 
     private fun resetRun() {
@@ -215,6 +246,7 @@ class PosePreviewActivity : AppCompatActivity() {
         lastImageWidth = sample.imageWidth
         lastImageHeight = sample.imageHeight
         lastFrame = sample.frame
+        previewMirrored = sample.previewMirrored
         if (phase != Phase.RECORDING || sample.frame == null || sample.tMs < 0L) {
             render(repCompleted = false)
             return
@@ -240,7 +272,14 @@ class PosePreviewActivity : AppCompatActivity() {
     }
 
     private fun render(repCompleted: Boolean) {
-        overlay.render(lastFrame, lastImageWidth, lastImageHeight, repCompleted, activeCounter().count)
+        overlay.render(
+            lastFrame,
+            lastImageWidth,
+            lastImageHeight,
+            previewMirrored,
+            repCompleted,
+            activeCounter().count,
+        )
     }
 
     private fun activeCounter(): RepCounter {
@@ -294,6 +333,7 @@ class PosePreviewActivity : AppCompatActivity() {
     override fun onDestroy() {
         ui.removeCallbacks(countdownTick)
         ui.removeCallbacks(recordingTick)
+        resultDialog?.dismiss()
         tracker.close()
         modelCounter?.close()
         super.onDestroy()

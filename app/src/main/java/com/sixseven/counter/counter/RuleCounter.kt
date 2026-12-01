@@ -13,12 +13,13 @@ import kotlin.math.abs
  *
  * Counting:
  *   1. Smooth s with a moving average of [smooth] frames.
- *   2. Arm when s drops below -threshold (right hand clearly up).
- *   3. Count when s then rises above +threshold (left hand clearly up),
+ *   2. The counter starts armed, so the first left hand top counts.
+ *   3. Count when s rises above +threshold (left hand clearly up) while armed,
  *      if at least [minGapMs] has passed since the last rep.
+ *   4. Arm again when s drops below -threshold (right hand clearly up).
  *
- * One rep is one full cycle: each hand goes up once. The count is the number of
- * times the left hand reaches the top, which is the hand-count rule in docs/data_format.md.
+ * The count is the number of times the left hand reaches the top, which is the
+ * rep definition in docs/data_format.md.
  */
 class RuleCounter(
     val threshold: Double = DEFAULT_THRESHOLD,
@@ -40,7 +41,7 @@ class RuleCounter(
 
     private val _repEndMs = mutableListOf<Long>()
     private val window = ArrayDeque<Double>()
-    private var armed = false
+    private var armed = true
     private var lastRepMs = NO_REP_YET
 
     override fun onFrame(frame: LandmarkFrame): Boolean = update(frame.tMs, frame.lm)
@@ -66,7 +67,7 @@ class RuleCounter(
         count = 0
         _repEndMs.clear()
         window.clear()
-        armed = false
+        armed = true
         lastRepMs = NO_REP_YET
     }
 
