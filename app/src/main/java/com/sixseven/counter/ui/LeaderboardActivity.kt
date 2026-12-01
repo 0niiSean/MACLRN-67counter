@@ -6,33 +6,56 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.sixseven.counter.R
 import com.sixseven.counter.net.ApiClient
+import android.view.View
+import android.widget.LinearLayout
+import kotlin.math.roundToInt
 
 class LeaderboardActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_leaderboard)
 
-        val entries = findViewById<TextView>(R.id.leaderboardEntries)
+        val status = findViewById<TextView>(R.id.leaderboardEntries)
+        val rows = findViewById<LinearLayout>(R.id.leaderboardRows)
 
         Thread {
-            val text = try {
-                val rows = ApiClient.getLeaderboard()
-
-                (0 until rows.length()).joinToString("\n\n") { index ->
-                    val row = rows.getJSONObject(index)
-                    val rank = row.getInt("rank")
-                    val name = row.getString("user_name")
-                    val rpm = row.getDouble("best_rpm")
-                    "$rank. $name · $rpm reps/min"
-                }.ifEmpty { "No runs yet." }
+            val scores = try {
+                val data = ApiClient.getLeaderboard()
+                List(data.length()) { index ->
+                    val player = data.getJSONObject(index)
+                    Triple(
+                        player.getInt("rank"),
+                        player.getString("user_name"),
+                        player.getDouble("best_rpm"),
+                    )
+                }
             } catch (error: Exception) {
                 Log.e("67counter", "Could not load leaderboard", error)
-                "Couldn't load the leaderboard. Check if the server is running."
+                null
             }
 
             runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    entries.text = text
+                if (isFinishing || isDestroyed) return@runOnUiThread
+
+                when {
+                    scores == null -> status.text = "Couldn't load the leaderboard."
+                    scores.isEmpty() -> status.text = "No runs yet."
+                    else -> {
+                        status.visibility = View.GONE
+                        for ((index, entry) in scores.withIndex()) {
+                            val (rank, name, rpm) = entry
+                            val row = layoutInflater.inflate(R.layout.item_leaderboard, rows, false)
+                            if (index % 2 == 1) {
+                                row.setBackgroundColor(android.graphics.Color.parseColor("#F6F1FF"))
+                            }
+                            row.findViewById<TextView>(R.id.rowRank).text = "#$rank"
+                            row.findViewById<TextView>(R.id.rowPlayerName).text = name
+                            val reps = (rpm / 2).roundToInt()
+                            val score = if (reps == 1) "1 rep" else "$reps reps"
+                            row.findViewById<TextView>(R.id.rowScore).text = score
+                            rows.addView(row)
+                        }
+                    }
                 }
             }
         }.start()

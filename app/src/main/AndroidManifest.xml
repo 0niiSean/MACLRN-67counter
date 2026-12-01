@@ -31,6 +31,9 @@
             android:name=".ui.ResultActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.PlayerSetupActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.LeaderboardActivity"
             android:exported="false" />
     </application>

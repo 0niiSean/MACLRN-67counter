@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.view.View
 import com.sixseven.counter.pose.LandmarkFrame
 import kotlin.math.max
+import android.graphics.Typeface
 
 /**
  * Draws the six landmarks, the arm skeleton, the running rep count, and a flash
@@ -47,12 +48,16 @@ class PoseOverlayView @JvmOverloads constructor(
     }
     private val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        alpha = 220
         textAlign = Paint.Align.CENTER
         textSize = 64f * density
         setShadowLayer(8f * density, 0f, 2f * density, Color.BLACK)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        alpha = 220
         textAlign = Paint.Align.CENTER
         textSize = 18f * density
         setShadowLayer(6f * density, 0f, 1f * density, Color.BLACK)

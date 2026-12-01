@@ -43,6 +43,7 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.3.4")
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("org.tensorflow:tensorflow-lite:2.14.0")
+    implementation("androidx.drawerlayout:drawerlayout:1.2.0")
 
     testImplementation("junit:junit:4.13.2")
 }

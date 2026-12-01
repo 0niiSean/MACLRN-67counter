@@ -23,6 +23,7 @@ import java.io.File
 import android.content.Intent
 import com.sixseven.counter.net.ApiClient
 import com.sixseven.counter.net.RunPayload
+import androidx.appcompat.app.AlertDialog
 
 /**
  * Standalone host so pose tracking and the live count can be checked before
@@ -160,7 +161,8 @@ class PosePreviewActivity : AppCompatActivity() {
 
         android.util.Log.i("67counter", "Captured ${recordedFrames.size} pose frames")
 
-        if (recordedFrames.isNotEmpty()) {
+        val playerName = intent.getStringExtra(EXTRA_PLAYER_NAME)?.trim()
+        if (!playerName.isNullOrEmpty() && recordedFrames.isNotEmpty()) {
             val frames = recordedFrames.toList()
             val durationSeconds = RECORD_MS / 1000.0
 
@@ -182,11 +184,21 @@ class PosePreviewActivity : AppCompatActivity() {
             }.start()
         }
         
-        val resultIntent = Intent(this, ResultActivity::class.java)
-            .putExtra(ResultActivity.EXTRA_REP_COUNT, count)
+        val resultView = layoutInflater.inflate(R.layout.dialog_run_result, null)
+        val label = if (count == 1) "rep" else "reps"
+        resultView.findViewById<TextView>(R.id.dialogScore).text = count.toString()
 
-        startActivity(resultIntent)
-        finish()
+        val resultDialog = AlertDialog.Builder(this)
+            .setView(resultView)
+            .setCancelable(false)
+            .create()
+
+        resultView.findViewById<Button>(R.id.dialogBackButton).setOnClickListener {
+            resultDialog.dismiss()
+            finish()
+        }
+
+        resultDialog.show()
     }
 
     private fun resetRun() {
@@ -261,6 +273,7 @@ class PosePreviewActivity : AppCompatActivity() {
     private fun refreshModelButton() {
         val available = modelFile() != null || modelCounter != null
         modelButton.isEnabled = available
+        modelButton.visibility = if (available) android.view.View.VISIBLE else android.view.View.GONE
         modelButton.text = when {
             useModel -> "Using model"
             available -> "Use model"

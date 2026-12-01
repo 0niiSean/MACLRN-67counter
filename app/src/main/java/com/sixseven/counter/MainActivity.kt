@@ -14,11 +14,51 @@ import com.sixseven.counter.ui.LeaderboardActivity
 import android.widget.EditText
 import android.widget.Toast
 import com.sixseven.counter.model.ModelStore
+import android.widget.ImageView
+import com.sixseven.counter.ui.PlayerSetupActivity
+import android.view.View
+import android.widget.ImageButton
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState != null) {
+            showStartScreen()
+            return
+        }
+        
+        setContentView(R.layout.activity_intro)
+        val introLogo = findViewById<ImageView>(R.id.introLogo)
+
+        introLogo.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                introLogo.animate()
+                    .alpha(0f)
+                    .setDuration(250L)
+                    .withEndAction {
+                        if (!isFinishing && !isDestroyed) {
+                            showStartScreen(animateIn = true)
+                        }
+                    }
+                    .start()
+            }
+        }, 2000L)
+    }
+
+    private fun showStartScreen(animateIn: Boolean = false) {
         setContentView(R.layout.activity_start)
+
+        if (animateIn) {
+            val startScreen = findViewById<View>(R.id.startScreen)
+            startScreen.alpha = 0f
+            startScreen.animate()
+                .alpha(1f)
+                .setDuration(250L)
+                .start()
+        }
 
         Thread {
             val connection = URL("${Config.SERVER_URL}/health")
@@ -35,20 +75,14 @@ class MainActivity : AppCompatActivity() {
             }
         }.start()
 
-        val playerName = findViewById<EditText>(R.id.playerName)
+        val drawer = findViewById<DrawerLayout>(R.id.startScreen)
 
-        findViewById<Button>(R.id.openCameraButton).setOnClickListener {
-            val name = playerName.text.toString().trim()
-            if (name.isBlank()) {
-                playerName.error = "Enter your name first"
-                playerName.requestFocus()
-                return@setOnClickListener
-            }
-
-            val cameraIntent = Intent(this, PosePreviewActivity::class.java)
-                .putExtra(PosePreviewActivity.EXTRA_PLAYER_NAME, name)
-
-            startActivity(cameraIntent)
+        findViewById<ImageButton>(R.id.openPanelButton).setOnClickListener {
+            drawer.openDrawer(GravityCompat.END)
+        }
+        
+        findViewById<Button>(R.id.playButton).setOnClickListener {
+            startActivity(Intent(this, PlayerSetupActivity::class.java))
         }
 
         findViewById<Button>(R.id.openLeaderboardButton).setOnClickListener {
