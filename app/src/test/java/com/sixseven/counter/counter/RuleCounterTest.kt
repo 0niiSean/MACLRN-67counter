@@ -19,9 +19,11 @@ class RuleCounterTest {
     }
 
     @Test
-    fun leftHandUpWithoutARightHandUpDoesNotCount() {
+    fun leftHandUpBeforeAnyRightHandUpCountsOnce() {
         val frames = (0 until 10).map { frame(it * 33L, 0.20f, 0.70f) }
-        assertEquals(0, count(frames).count)
+        val counter = count(frames)
+        assertEquals(1, counter.count)
+        assertEquals(listOf(0L), counter.repEndMs)
     }
 
     @Test
