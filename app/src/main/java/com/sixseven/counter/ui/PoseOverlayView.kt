@@ -1,0 +1,158 @@
+package com.sixseven.counter.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.SystemClock
+import android.util.AttributeSet
+import android.view.View
+import com.sixseven.counter.pose.LandmarkFrame
+import kotlin.math.max
+import android.graphics.Typeface
+
+/**
+ * Draws the six landmarks, the arm skeleton, the running rep count, and a flash
+ * each time a rep completes. Host this on top of the camera preview.
+ *
+ * [imageWidth] and [imageHeight] are the upright image PoseTracker sent to MediaPipe.
+ * Points are mapped with the same center-crop the preview uses (FILL_CENTER).
+ */
+class PoseOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : View(context, attrs) {
+
+    private var frame: LandmarkFrame? = null
+    private var imageWidth = 0
+    private var imageHeight = 0
+    private var count = 0
+    private var flashUntilMs = 0L
+
+    private val density = resources.displayMetrics.density
+
+    private val bonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 3f * density
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#00E5FF")
+        style = Paint.Style.FILL
+    }
+    private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FFD600")
+        style = Paint.Style.STROKE
+        strokeWidth = 8f * density
+    }
+    private val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        alpha = 220
+        textAlign = Paint.Align.CENTER
+        textSize = 64f * density
+        setShadowLayer(8f * density, 0f, 2f * density, Color.BLACK)
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        alpha = 220
+        textAlign = Paint.Align.CENTER
+        textSize = 18f * density
+        setShadowLayer(6f * density, 0f, 1f * density, Color.BLACK)
+    }
+
+    fun render(
+        frame: LandmarkFrame?,
+        imageWidth: Int,
+        imageHeight: Int,
+        repCompleted: Boolean,
+        count: Int,
+    ) {
+        this.frame = frame
+        if (imageWidth > 0 && imageHeight > 0) {
+            this.imageWidth = imageWidth
+            this.imageHeight = imageHeight
+        }
+        this.count = count
+        if (repCompleted) {
+            flashUntilMs = SystemClock.uptimeMillis() + FLASH_MS
+            removeCallbacks(flashTick)
+            postOnAnimation(flashTick)
+        }
+        contentDescription = "$count reps"
+        invalidate()
+    }
+
+    private val flashTick = object : Runnable {
+        override fun run() {
+            invalidate()
+            if (SystemClock.uptimeMillis() < flashUntilMs) postOnAnimation(this)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val pose = frame
+        if (pose != null && imageWidth > 0 && imageHeight > 0 && width > 0 && height > 0) {
+            drawPose(canvas, pose)
+        }
+        drawCount(canvas)
+        drawFlash(canvas)
+    }
+
+    private fun drawPose(canvas: Canvas, pose: LandmarkFrame) {
+        for ((start, end) in LandmarkFrame.BONES) {
+            val ax = mapX(pose.x(start))
+            val ay = mapY(pose.y(start))
+            val bx = mapX(pose.x(end))
+            val by = mapY(pose.y(end))
+            canvas.drawLine(ax, ay, bx, by, bonePaint)
+        }
+        val radius = 7f * density
+        for (i in 0 until LandmarkFrame.LANDMARK_COUNT) {
+            canvas.drawCircle(mapX(pose.x(i)), mapY(pose.y(i)), radius, pointPaint)
+        }
+        val now = SystemClock.uptimeMillis()
+        if (now < flashUntilMs) {
+            val cx = (mapX(pose.x(LandmarkFrame.LEFT_WRIST)) + mapX(pose.x(LandmarkFrame.RIGHT_WRIST))) / 2f
+            val cy = (mapY(pose.y(LandmarkFrame.LEFT_WRIST)) + mapY(pose.y(LandmarkFrame.RIGHT_WRIST))) / 2f
+            val progress = 1f - (flashUntilMs - now).toFloat() / FLASH_MS
+            flashPaint.alpha = ((1f - progress) * 255).toInt().coerceIn(0, 255)
+            canvas.drawCircle(cx, cy, (28f + 36f * progress) * density, flashPaint)
+        }
+    }
+
+    private fun drawCount(canvas: Canvas) {
+        val cx = width / 2f
+        val top = 72f * density
+        canvas.drawText(count.toString(), cx, top, countPaint)
+        val label = if (SystemClock.uptimeMillis() < flashUntilMs) "REP" else "reps"
+        canvas.drawText(label, cx, top + 28f * density, labelPaint)
+    }
+
+    private fun drawFlash(canvas: Canvas) {
+        val now = SystemClock.uptimeMillis()
+        if (now >= flashUntilMs) return
+        val alpha = ((flashUntilMs - now).toFloat() / FLASH_MS * 220).toInt().coerceIn(0, 220)
+        flashPaint.alpha = alpha
+        val inset = 6f * density
+        canvas.drawRect(inset, inset, width - inset, height - inset, flashPaint)
+    }
+
+    private fun mapX(normalized: Float): Float = map(normalized, imageWidth, width)
+
+    private fun mapY(normalized: Float): Float = map(normalized, imageHeight, height)
+
+    private fun map(normalized: Float, source: Int, viewSize: Int): Float {
+        val scale = max(width.toFloat() / imageWidth, height.toFloat() / imageHeight)
+        val scaled = source * scale
+        val offset = (viewSize - scaled) / 2f
+        return normalized * source * scale + offset
+    }
+
+    companion object {
+        private const val FLASH_MS = 400L
+    }
+}
