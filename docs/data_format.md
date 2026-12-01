@@ -15,7 +15,7 @@ It defines the three interfaces between the four areas.
 Status: **draft, waiting for team sign-off.** Each member ticks their box in the pull request that changes this line to "agreed".
 
 - [ ] A
-- [ ] B
+- [x] B
 - [ ] C
 - [ ] D
 
