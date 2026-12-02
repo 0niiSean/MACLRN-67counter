@@ -54,16 +54,19 @@ Limits: the settings were chosen and scored on the same recordings, from only tw
 
 | Run | Conditions | Hand count | App count | Absolute gap |
 | --- | --- | --- | --- | --- |
-| 1 |  |  |  |  |
-| 2 |  |  |  |  |
-| 3 |  |  |  |  |
-| 4 |  |  |  |  |
-| 5 |  |  |  |  |
-| 6 |  |  |  |  |
-| 7 |  |  |  |  |
-| 8 |  |  |  |  |
-| 9 |  |  |  |  |
-| 10 |  |  |  |  |
+| 1 | bright, 1.5m, dark, slow | 15  | 15 | 0 |
+| 2 | dim, 1.5 m, dark, slow | 15  | 15  | 0 |
+| 3 | bright, 2m, dark, slow |16  |16  | 0 |
+| 4 | bright, 1.5m, light, normal |28  | 28 | 0 |
+| 5 | bright, 1.5m, light, fast | 54  | 46 |8  |
+| 6 | dim, 2m, light, normal | 41 | 41 | 0 |
+| 7 | dim, 2m, light, fast | 52 |48  | 4 |
+| 8 | dim, 3m, light, slow |24  |23  |1  |
+| 9 | dim, 3m, light, normal | 33 | 33 | 0 |
+| 10 | dim, 3m, light, fast | 57 |43  |14  |
+
+Mean absolute gap: 2.7 reps. Share of runs within 1 rep: 7 out of 10 (70%). Slow and normal runs differ by 1 rep at most. The three fast runs differ by 8, 4, and 14.
+
 
 If the app is consistently high or low, change `threshold` first (higher means fewer reps), then `min_gap_ms`. Keep `smooth` at 2 unless the count flickers on a held pose.
 
