@@ -6,6 +6,17 @@ Owner: Angie Olonan (Member A). These are the numbers for the report section on 
 
 The phone draws MediaPipe Pose landmarks for the shoulders, elbows, and wrists. The live count uses the rule counter below. When `67counter.tflite` is available, Pose Preview can switch to the model. The rule count still runs if the model is missing, which is the path the demo uses until Member D delivers a model.
 
+## Test log
+
+### Dec 2, 2026 (Angie)
+
+- Tested on the Pixel 4a emulator with the Mac webcam.
+- Dots and lines sit on the arms and move the way I move.
+- The rep count is correct.
+- `testDebugUnitTest` finished with BUILD SUCCESSFUL.
+- Not yet tested on a physical phone.
+
+
 ## Rule counter thresholds
 
 These match `tools/rule_counter.py`. They were retuned on Dec 3 on 11 hand-counted webcam recordings (see below). Change them here, in `RuleCounter.kt`, and in `tools/rule_counter.py` in the same pull request.
