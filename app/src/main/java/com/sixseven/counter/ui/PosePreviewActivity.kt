@@ -168,6 +168,7 @@ class PosePreviewActivity : AppCompatActivity() {
         val resultView = layoutInflater.inflate(R.layout.dialog_run_result, null)
         val label = if (count == 1) "rep" else "reps"
         resultView.findViewById<TextView>(R.id.dialogScore).text = count.toString()
+        resultView.findViewById<TextView>(R.id.dialogRpm).text = "${count * 2} reps/min"
 
         val resultDialog = AlertDialog.Builder(this)
             .setView(resultView)
