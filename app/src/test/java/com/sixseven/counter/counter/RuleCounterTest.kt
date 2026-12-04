@@ -88,6 +88,22 @@ class RuleCounterTest {
         assertEquals(1, count(rightUp + leftUp, counter).count)
     }
 
+    /** tools/test_tools.py checks the Python counter against the same two files. */
+    @Test
+    fun matchesThePythonCounterOnTheSharedParityFrames() {
+        val cases = resourceRows("rule_counter_parity_frames.csv")
+            .groupBy({ it[0] }) { row ->
+                LandmarkFrame(row[1].toLong(), FloatArray(12) { row[it + 2].toFloat() })
+            }
+        val expected = resourceRows("rule_counter_parity_expected.csv").associate { row ->
+            row[0] to row[1].split(' ').filter { it.isNotEmpty() }.map { it.toLong() }
+        }
+        assertEquals(expected.keys, cases.keys)
+        for ((name, frames) in cases) {
+            assertEquals(name, expected[name], count(frames).repEndMs)
+        }
+    }
+
     @Test
     fun modelNormalizationCentersOnTheShouldersAndScalesByShoulderWidth() {
         val lm = floatArrayOf(
@@ -111,6 +127,14 @@ class RuleCounterTest {
         for (i in expected.indices) {
             assertEquals(expected[i], normalized[i], 1e-6f)
         }
+    }
+
+    private fun resourceRows(name: String): List<List<String>> {
+        val stream = requireNotNull(javaClass.classLoader?.getResourceAsStream(name)) { "missing $name" }
+        return stream.bufferedReader().use { it.readLines() }
+            .drop(1)
+            .filter { it.isNotBlank() }
+            .map { it.split(',') }
     }
 
     private fun count(frames: List<LandmarkFrame>, counter: RuleCounter = RuleCounter()): RuleCounter {

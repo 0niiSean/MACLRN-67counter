@@ -8,15 +8,31 @@ The phone draws MediaPipe Pose landmarks for the shoulders, elbows, and wrists. 
 
 ## Rule counter thresholds
 
-These match `tools/rule_counter.py`. They have not been tuned on hand-counted runs yet. After the 10-run check below, write the chosen values here and in `tools/rule_counter.py` in the same pull request.
+These match `tools/rule_counter.py`. They were retuned on Dec 3 on 11 hand-counted webcam recordings (see below). Change them here, in `RuleCounter.kt`, and in `tools/rule_counter.py` in the same pull request.
 
 | Parameter | Value | Meaning |
 | --- | --- | --- |
-| threshold | 0.3 | How far the wrists must separate, in shoulder widths, before a side counts as "up" |
-| smooth | 3 frames | Moving average on the wrist signal |
+| threshold | 0.15 | How far the wrists must separate, in shoulder widths, before a side counts as "up" |
+| smooth | 2 frames | Moving average on the wrist signal |
 | min_gap_ms | 150 | Shortest time allowed between two counted reps |
 
 Signal: `(right wrist y - left wrist y) / shoulder width`. Image y grows downward. A rep is counted each time the left hand reaches the top, including the first. The right hand must go up before the next one can count. This matches the rep definition in `docs/data_format.md`.
+
+## Dec 3 retune: before and after
+
+Both settings were replayed offline with `tools/rule_counter.py` on the same 11 webcam recordings (10 from Angie, 1 from Sean), scored against the hand counts. `min_gap_ms` stayed at 150.
+
+| Measure | Before (0.3, smooth 3) | After (0.15, smooth 2) |
+| --- | --- | --- |
+| Mean absolute gap, all 11 runs | 2.55 | 0.09 |
+| Runs within 1 rep | 8 of 11 | 11 of 11 |
+| Mean gap, slow (5 runs) | 0.40 | 0.00 |
+| Mean gap, normal (3 runs) | 0.00 | 0.00 |
+| Mean gap, fast (3 runs) | 8.67 | 0.33 |
+
+Every threshold from 0.1 to 0.2 with `smooth` 1 or 2 kept all 11 runs within 1 rep, so 0.15 and 2 sit inside a wide good area.
+
+Limits: the settings were chosen and scored on the same recordings, from only two people. No recording has someone standing still or holding a pose, so false counts at the lower threshold are untested. The retuned values have not been tried on a phone.
 
 ## How the 10-run check works
 
@@ -38,7 +54,7 @@ Signal: `(right wrist y - left wrist y) / shoulder width`. Image y grows downwar
 | 9 |  |  |  |  |
 | 10 |  |  |  |  |
 
-If the app is consistently high or low, change `threshold` first (higher means fewer reps), then `min_gap_ms`. Keep `smooth` at 3 unless the count flickers on a held pose.
+If the app is consistently high or low, change `threshold` first (higher means fewer reps), then `min_gap_ms`. Keep `smooth` at 2 unless the count flickers on a held pose.
 
 ## Model
 

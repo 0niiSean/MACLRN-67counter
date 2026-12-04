@@ -36,8 +36,8 @@ from typing import Deque, List, Sequence
 # Landmark indices, see docs/data_format.md
 L_SHOULDER, R_SHOULDER, L_ELBOW, R_ELBOW, L_WRIST, R_WRIST = range(6)
 
-DEFAULT_THRESHOLD = 0.3
-DEFAULT_SMOOTH = 3
+DEFAULT_THRESHOLD = 0.15
+DEFAULT_SMOOTH = 2
 DEFAULT_MIN_GAP_MS = 150
 
 

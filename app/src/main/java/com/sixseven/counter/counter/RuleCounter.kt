@@ -72,8 +72,8 @@ class RuleCounter(
     }
 
     companion object {
-        const val DEFAULT_THRESHOLD = 0.3
-        const val DEFAULT_SMOOTH = 3
+        const val DEFAULT_THRESHOLD = 0.15
+        const val DEFAULT_SMOOTH = 2
         const val DEFAULT_MIN_GAP_MS = 150L
         private const val NO_REP_YET = -1_000_000_000L
 
