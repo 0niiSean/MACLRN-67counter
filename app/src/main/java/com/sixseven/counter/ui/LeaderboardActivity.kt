@@ -53,6 +53,7 @@ class LeaderboardActivity : AppCompatActivity() {
                             val reps = (rpm / 2).roundToInt()
                             val score = if (reps == 1) "1 rep" else "$reps reps"
                             row.findViewById<TextView>(R.id.rowScore).text = score
+                            row.findViewById<TextView>(R.id.rowRpm).text = "${rpm.roundToInt()} reps/min"
                             rows.addView(row)
                         }
                     }
