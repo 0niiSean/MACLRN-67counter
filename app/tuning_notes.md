@@ -52,6 +52,8 @@ Limits: the settings were chosen and scored on the same recordings, from only tw
 3. Press Start 30s, wait out the 3 second countdown, do the motion, and stop when the app says Done.
 4. Write the app count and the hand count in the table. Accuracy for the report is the average absolute gap, and the share of runs within one rep.
 
+These 10 rows are webcam recorder runs scored with the earlier settings (threshold 0.3, smooth 3), not the phone app. With the current settings, the same 10 runs have a mean gap of 0.10 reps. The Dec 2 emulator test also used the earlier settings.
+
 | Run | Conditions | Hand count | App count | Absolute gap |
 | --- | --- | --- | --- | --- |
 | 1 | bright, 1.5m, dark, slow | 15  | 15 | 0 |
