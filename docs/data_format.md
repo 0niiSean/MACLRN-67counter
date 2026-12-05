@@ -80,10 +80,10 @@ Reps per minute is `app_rep_count / duration_s * 60`. The leaderboard uses the a
 
 ## Training export (C to D)
 
-The server export script writes labeled runs to a folder under `data/` (never committed). By default it exports only runs with a `label_rep_count`.
+The server export script writes labeled runs to `data/export_server/` (never committed). By default it exports only runs with a `label_rep_count`.
 
 ```
-data/export/
+data/export_server/
   labels.csv
   runs/
     run_00001.npz

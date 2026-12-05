@@ -23,6 +23,14 @@ pytest
 
 Runs are stored in `server/runs.db` (not committed). Delete it to start fresh.
 
+After adding hand counts through `PATCH /runs/{id}/label` on the `/docs` page, export the labeled uploads from the repository root:
+
+```bash
+python server/export_runs.py
+```
+
+The export is written to `data/export_server/` in the training format documented in `docs/data_format.md`. Only runs with a hand count are included.
+
 To fill the leaderboard with synthetic runs while the app is being built, run this from the repo root:
 
 ```bash
