@@ -54,6 +54,7 @@ Detect on a **non mirrored, portrait 3:4 image** (for example 480 x 640), so tha
   "fps": 30,
   "duration_s": 30.0,
   "app_rep_count": 52,
+  "counter": "rule",
   "label_rep_count": 50,
   "condition": {
     "lighting": "bright",
@@ -72,7 +73,7 @@ Detect on a **non mirrored, portrait 3:4 image** (for example 480 x 640), so tha
 
 Field notes
 
-`app_rep_count` is what the phone counted live. `label_rep_count` is the hand count and is optional at upload, since it may be added later by the person labeling the data. `condition` records the recording variation so we can report results per condition. `lm` holds six `[x, y]` pairs in the order above.
+`app_rep_count` is what the phone counted live and `counter` says which counter produced it (`rule` or `model`; optional, older runs have none). `label_rep_count` is the hand count and is optional at upload, since it may be added later by the person labeling the data. `condition` records the recording variation so we can report results per condition. `lm` holds six `[x, y]` pairs in the order above.
 
 ## Derived values
 

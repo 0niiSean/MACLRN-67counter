@@ -202,11 +202,11 @@ class PosePreviewActivity : AppCompatActivity() {
         resultDialog.show()
         resultDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         this.resultDialog = resultDialog
-        startUpload(resultView, count)
+        startUpload(resultView, count, if (activeCounter() === ruleCounter) "rule" else "model")
     }
 
     /** Uploads the run just recorded. Retry sends the same frames again. */
-    private fun startUpload(resultView: View, count: Int) {
+    private fun startUpload(resultView: View, count: Int, counterUsed: String) {
         val status = resultView.findViewById<TextView>(R.id.uploadStatus)
         val retry = resultView.findViewById<Button>(R.id.retryButton)
         val playerName = intent.getStringExtra(EXTRA_PLAYER_NAME)?.trim()
@@ -231,6 +231,7 @@ class PosePreviewActivity : AppCompatActivity() {
                         fps = frames.size / durationSeconds,
                         durationSeconds = durationSeconds,
                         repCount = count,
+                        counter = counterUsed,
                         frames = frames,
                     )
                     val code = ApiClient.uploadRun(payload)

@@ -11,6 +11,7 @@ object RunPayload {
         fps: Double,
         durationSeconds: Double,
         repCount: Int,
+        counter: String,
         frames: List<LandmarkFrame>,
     ): JSONObject {
         val frameArray = JSONArray()
@@ -38,6 +39,7 @@ object RunPayload {
             .put("fps", fps)
             .put("duration_s", durationSeconds)
             .put("app_rep_count", repCount)
+            .put("counter", counter)
             .put("frames", frameArray)
     }
 }

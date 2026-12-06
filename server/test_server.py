@@ -36,3 +36,17 @@ def test_model_404_when_missing():
     main.MODEL_DIR = Path(tempfile.mkdtemp())
     with TestClient(main.app) as client:
         assert client.get("/model/latest").status_code == 404
+
+
+def test_counter_field_saved_and_validated():
+    main.DB_PATH = Path(tempfile.mkdtemp()) / "test.db"
+    with TestClient(main.app) as client:
+        ok = dict(make_run("a", 10), counter="model")
+        assert client.post("/runs", json=ok).status_code == 201
+        assert client.post("/runs", json=make_run("b", 10)).status_code == 201
+        bad = dict(make_run("c", 10), counter="magic")
+        assert client.post("/runs", json=bad).status_code == 422
+    import sqlite3
+    rows = sqlite3.connect(main.DB_PATH).execute(
+        "SELECT user_name, counter FROM runs ORDER BY id").fetchall()
+    assert rows == [("a", "model"), ("b", None)]
