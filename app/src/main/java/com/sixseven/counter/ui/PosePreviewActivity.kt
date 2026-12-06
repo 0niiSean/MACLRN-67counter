@@ -241,8 +241,12 @@ class PosePreviewActivity : AppCompatActivity() {
                         counter = counterUsed,
                         frames = frames,
                     )
+                    val startMs = SystemClock.elapsedRealtime()
                     val code = ApiClient.uploadRun(payload)
-                    android.util.Log.i("67counter", "Run upload: HTTP $code")
+                    android.util.Log.i(
+                        "67counter",
+                        "Run upload: HTTP $code in ${SystemClock.elapsedRealtime() - startMs} ms, ${payload.toString().length / 1024} KB",
+                    )
                     if (code == HttpURLConnection.HTTP_CREATED) null
                     else "Upload failed. The server answered HTTP $code."
                 } catch (error: Exception) {
