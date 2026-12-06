@@ -16,7 +16,7 @@ import java.nio.channels.FileChannel
  * Input is float32 [1, 60, 12]: the last 60 normalized frames, oldest first.
  * Output is float32 [1, 60]: the probability that a rep ends on each frame of that window.
  *
- * Decoding follows docs/data_format.md: once the window is full, read output index 54
+ * Decoding follows docs/data_format.md: read output index 54
  * (about 0.2 s behind the newest frame at 30 fps). A rep is counted when that
  * probability crosses 0.5 upward, then further reps are ignored for 150 ms.
  *
@@ -30,7 +30,6 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
     private val outputBuffer: ByteBuffer
     private val outputLength: Int
     private val window = ArrayDeque<FloatArray>()
-    private var seenFullWindow = false
     private var previousScore = 0f
     private var lastRepMs = NO_REP_YET
 
@@ -56,12 +55,36 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         outputBuffer = directFloats(outputLength)
     }
 
-    override fun onFrame(frame: LandmarkFrame): Boolean {
-        window.addLast(frame.normalizedForModel())
-        while (window.size > WINDOW) window.removeFirst()
-        if (window.size < WINDOW) return false
+    private var lastValues: FloatArray? = null
+    private var lastFrameMs = 0L
 
+    override fun onFrame(frame: LandmarkFrame): Boolean {
+        val values = frame.normalizedForModel()
+        lastValues = values
+        lastFrameMs = frame.tMs
+        return process(values, frame.tMs)
+    }
+
+    /**
+     * Call once when a run ends. Repeats the last frame 5 more times, as the model contract
+     * says, so a rep that ends in the final fraction of a second is still read.
+     */
+    fun flushEnd() {
+        val values = lastValues ?: return
+        for (k in 1..END_PADDING) process(values, lastFrameMs + k * PAD_STEP_MS)
+    }
+
+    private fun process(values: FloatArray, tMs: Long): Boolean {
+        window.addLast(values)
+        while (window.size > WINDOW) window.removeFirst()
+
+        // Until 60 frames have arrived, repeat the first frame at the front of the window.
+        // This is what the training and evaluation code does, so the first seconds of a run
+        // are counted too. Waiting for a full window lost about 3 s of reps at 17 fps.
         inputBuffer.rewind()
+        val padding = WINDOW - window.size
+        val first = window.first()
+        repeat(padding) { for (value in first) inputBuffer.putFloat(value) }
         for (row in window) {
             for (value in row) inputBuffer.putFloat(value)
         }
@@ -78,19 +101,12 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
             if (i == DECODE_INDEX) score = value
         }
 
-        // The first full window sets the baseline so a high score at startup is not a crossing.
-        if (!seenFullWindow) {
-            seenFullWindow = true
-            previousScore = score
-            return false
-        }
-
         val crossed = previousScore < PROBABILITY && score >= PROBABILITY
         previousScore = score
-        if (crossed && frame.tMs - lastRepMs >= MIN_GAP_MS) {
-            lastRepMs = frame.tMs
+        if (crossed && tMs - lastRepMs >= MIN_GAP_MS) {
+            lastRepMs = tMs
             count += 1
-            _repEndMs.add(frame.tMs)
+            _repEndMs.add(tMs)
             return true
         }
         return false
@@ -124,9 +140,9 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         count = 0
         _repEndMs.clear()
         window.clear()
-        seenFullWindow = false
         previousScore = 0f
         lastRepMs = NO_REP_YET
+        lastValues = null
     }
 
     override fun close() {
@@ -139,6 +155,8 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         const val PROBABILITY = 0.5f
         const val MIN_GAP_MS = 150L
         private const val TIMING_LOG_EVERY = 100
+        private const val END_PADDING = 5
+        private const val PAD_STEP_MS = 33L
         private const val NO_REP_YET = -1_000_000_000L
 
         private fun mapFile(file: File): ByteBuffer {

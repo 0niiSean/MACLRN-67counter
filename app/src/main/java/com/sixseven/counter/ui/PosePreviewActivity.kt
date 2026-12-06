@@ -89,7 +89,7 @@ class PosePreviewActivity : AppCompatActivity() {
             val elapsedMs = SystemClock.uptimeMillis() - recordingStartUptimeMs
             val remainingMs = (RECORD_MS - elapsedMs).coerceAtLeast(0L)
             if (remainingMs <= 0L) {
-                finishRecording(activeCounter().count)
+                finishRecording(finalCount())
             } else {
                 val secondsLeft = (remainingMs + 999L) / 1000L
                 val count = activeCounter().count
@@ -175,6 +175,12 @@ class PosePreviewActivity : AppCompatActivity() {
         render(repCompleted = false)
         ui.removeCallbacks(recordingTick)
         ui.post(recordingTick)
+    }
+
+    /** The count at the end of a run, after the model has read its last frames. */
+    private fun finalCount(): Int {
+        (activeCounter() as? ModelCounter)?.flushEnd()
+        return activeCounter().count
     }
 
     private fun finishRecording(count: Int) {
@@ -277,7 +283,7 @@ class PosePreviewActivity : AppCompatActivity() {
         }
         val elapsedMs = SystemClock.uptimeMillis() - recordingStartUptimeMs
         if (elapsedMs >= RECORD_MS) {
-            finishRecording(activeCounter().count)
+            finishRecording(finalCount())
             render(repCompleted = false)
             return
         }
