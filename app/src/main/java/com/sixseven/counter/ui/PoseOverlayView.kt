@@ -35,36 +35,46 @@ class PoseOverlayView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
 
     private val bonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = Color.parseColor("#FFA69E")
         style = Paint.Style.STROKE
-        strokeWidth = 3f * density
+        strokeWidth = 5f * density
         strokeCap = Paint.Cap.ROUND
     }
+    private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#2E2A28")
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f * density
+    }
     private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00E5FF")
+        color = Color.parseColor("#B8F2E6")
         style = Paint.Style.FILL
     }
     private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FFD600")
+        color = Color.parseColor("#FFA69E")
         style = Paint.Style.STROKE
         strokeWidth = 8f * density
     }
     private val countPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        typeface = Typeface.create("monospace", Typeface.BOLD)
-        alpha = 220
+        color = Color.parseColor("#FAF3DD")
+        setShadowLayer(6f * density, 0f, 2f * density, Color.parseColor("#CC000000"))
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
         textAlign = Paint.Align.CENTER
-        textSize = 64f * density
-        setShadowLayer(8f * density, 0f, 2f * density, Color.BLACK)
+        textSize = 56f * density
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        typeface = Typeface.create("monospace", Typeface.BOLD)
-        alpha = 220
+        color = Color.parseColor("#FAF3DD")
+        setShadowLayer(4f * density, 0f, 1f * density, Color.parseColor("#CC000000"))
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         textAlign = Paint.Align.CENTER
-        textSize = 18f * density
-        setShadowLayer(6f * density, 0f, 1f * density, Color.BLACK)
+        textSize = 16f * density
     }
+
+    /** Space to keep clear at the top for the status bar, set by the host screen. */
+    var topInsetPx = 0
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     fun render(
         frame: LandmarkFrame?,
@@ -113,10 +123,12 @@ class PoseOverlayView @JvmOverloads constructor(
             val ay = mapY(pose.y(start))
             val bx = mapX(pose.x(end))
             val by = mapY(pose.y(end))
+            canvas.drawLine(ax, ay, bx, by, outlinePaint.apply { strokeWidth = 8f * density })
             canvas.drawLine(ax, ay, bx, by, bonePaint)
         }
         val radius = 7f * density
         for (i in 0 until LandmarkFrame.LANDMARK_COUNT) {
+            canvas.drawCircle(mapX(pose.x(i)), mapY(pose.y(i)), radius + 2f * density, outlinePaint.apply { strokeWidth = 2.5f * density })
             canvas.drawCircle(mapX(pose.x(i)), mapY(pose.y(i)), radius, pointPaint)
         }
         val now = SystemClock.uptimeMillis()
@@ -131,10 +143,10 @@ class PoseOverlayView @JvmOverloads constructor(
 
     private fun drawCount(canvas: Canvas) {
         val cx = width / 2f
-        val top = 72f * density
-        canvas.drawText(count.toString(), cx, top, countPaint)
-        val label = if (SystemClock.uptimeMillis() < flashUntilMs) "REP" else "reps"
-        canvas.drawText(label, cx, top + 28f * density, labelPaint)
+        val boxTop = topInsetPx + 12f * density
+        canvas.drawText(count.toString(), cx, boxTop + 58f * density, countPaint)
+        val label = if (SystemClock.uptimeMillis() < flashUntilMs) "REP!" else "reps"
+        canvas.drawText(label, cx, boxTop + 82f * density, labelPaint)
     }
 
     private fun drawFlash(canvas: Canvas) {

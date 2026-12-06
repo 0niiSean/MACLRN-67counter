@@ -9,7 +9,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -42,6 +42,7 @@ class RunIn(BaseModel):
     fps: float
     duration_s: float = Field(..., gt=0)
     app_rep_count: int = Field(..., ge=0)
+    counter: Optional[Literal["rule", "model"]] = None
     label_rep_count: Optional[int] = Field(None, ge=0)
     condition: Optional[Condition] = None
     frames: List[Frame]
@@ -73,12 +74,17 @@ def init_db() -> None:
                 duration_s REAL NOT NULL,
                 app_rep_count INTEGER NOT NULL,
                 label_rep_count INTEGER,
+                counter TEXT,
                 reps_per_min REAL NOT NULL,
                 condition_json TEXT,
                 frames_json TEXT NOT NULL
             )
             """
         )
+        # Databases made before the counter column existed
+        columns = [r["name"] for r in db.execute("PRAGMA table_info(runs)")]
+        if "counter" not in columns:
+            db.execute("ALTER TABLE runs ADD COLUMN counter TEXT")
 
 
 @app.on_event("startup")
@@ -103,9 +109,9 @@ def create_run(run: RunIn):
         cur = db.execute(
             """
             INSERT INTO runs (created_at, user_name, device, fps, duration_s,
-                              app_rep_count, label_rep_count, reps_per_min,
-                              condition_json, frames_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              app_rep_count, counter, label_rep_count,
+                              reps_per_min, condition_json, frames_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 datetime.now(timezone.utc).isoformat(),
@@ -114,6 +120,7 @@ def create_run(run: RunIn):
                 run.fps,
                 run.duration_s,
                 run.app_rep_count,
+                run.counter,
                 run.label_rep_count,
                 rpm,
                 json.dumps(run.condition.model_dump()) if run.condition else None,

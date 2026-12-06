@@ -45,15 +45,14 @@ class LeaderboardActivity : AppCompatActivity() {
                         for ((index, entry) in scores.withIndex()) {
                             val (rank, name, rpm) = entry
                             val row = layoutInflater.inflate(R.layout.item_leaderboard, rows, false)
-                            if (index % 2 == 1) {
-                                row.setBackgroundColor(android.graphics.Color.parseColor("#F6F1FF"))
-                            }
-                            row.findViewById<TextView>(R.id.rowRank).text = "#$rank"
+                            val badge = row.findViewById<TextView>(R.id.rowRank)
+                            badge.text = "$rank"
+                            if (rank == 1) badge.setBackgroundResource(R.drawable.bg_badge_first)
                             row.findViewById<TextView>(R.id.rowPlayerName).text = name
                             val reps = (rpm / 2).roundToInt()
                             val score = if (reps == 1) "1 rep" else "$reps reps"
                             row.findViewById<TextView>(R.id.rowScore).text = score
-                            row.findViewById<TextView>(R.id.rowRpm).text = "${rpm.roundToInt()} reps/min"
+                            row.findViewById<TextView>(R.id.rowRpm).text = "${rpm.roundToInt()}"
                             rows.addView(row)
                         }
                     }
