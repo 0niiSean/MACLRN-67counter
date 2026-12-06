@@ -1,85 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/startScreen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/cream"
     android:fitsSystemWindows="true">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <ImageView
-                android:layout_width="160dp"
-                android:layout_height="160dp"
-                android:layout_marginBottom="12dp"
-                android:contentDescription="@null"
-                android:scaleType="fitCenter"
-                android:src="@drawable/counter_logo" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-condensed"
-                android:text="67counter"
-                android:textSize="42sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/playButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Play"
-                android:textAllCaps="false" />
-
-        </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/openPanelButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Open side panel"
-            android:scaleType="center"
-            android:src="@drawable/ic_panel_right" />
-
-    </FrameLayout>
-
     <LinearLayout
-        android:layout_width="248dp"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_gravity="end"
-        android:background="?android:attr/colorBackground"
+        android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp">
 
-        <Button
-            android:id="@+id/openLeaderboardButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Leaderboard"
-            android:textAllCaps="false" />
+        <ImageView
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/counter_logo" />
 
-        <Button
-            android:id="@+id/downloadModelButton"
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Download model"
-            android:textAllCaps="false" />
+            android:fontFamily="sans-serif-condensed"
+            android:text="67counter"
+            android:textColor="@color/ink"
+            android:textSize="44sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Do the six-seven for 30 seconds.\nSee how fast you go."
+            android:textColor="@color/ink_soft"
+            android:textSize="16sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/playButton"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="36dp"
+            android:text="Play"
+            android:textSize="20sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/openLeaderboardButton"
+            style="@style/Widget.Counter.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Leaderboard" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/downloadModelButton"
+            style="@style/Widget.Counter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Get the smart counter" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Optional. A model is a small program that learned from many recordings of the six-seven. It can count more accurately than the basic counting rule."
+            android:textColor="@color/ink_soft"
+            android:textSize="13sp" />
 
     </LinearLayout>
-
-</androidx.drawerlayout.widget.DrawerLayout>
+</FrameLayout>

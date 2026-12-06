@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette -->
+    <color name="salmon">#FFA69E</color>
+    <color name="cream">#FAF3DD</color>
+    <color name="mint">#B8F2E6</color>
+    <!-- Text and surfaces derived from the palette, chosen for readable contrast -->
+    <color name="ink">#2E2A28</color>
+    <color name="ink_soft">#6B625C</color>
+    <color name="salmon_dark">#C94F44</color>
+    <color name="card">#FFFDF7</color>
+    <color name="card_stroke">#EADFC3</color>
+</resources>

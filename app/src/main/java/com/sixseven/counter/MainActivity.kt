@@ -17,9 +17,6 @@ import com.sixseven.counter.model.ModelStore
 import android.widget.ImageView
 import com.sixseven.counter.ui.PlayerSetupActivity
 import android.view.View
-import android.widget.ImageButton
-import androidx.core.view.GravityCompat
-import androidx.drawerlayout.widget.DrawerLayout
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,12 +72,6 @@ class MainActivity : AppCompatActivity() {
             }
         }.start()
 
-        val drawer = findViewById<DrawerLayout>(R.id.startScreen)
-
-        findViewById<ImageButton>(R.id.openPanelButton).setOnClickListener {
-            drawer.openDrawer(GravityCompat.END)
-        }
-        
         findViewById<Button>(R.id.playButton).setOnClickListener {
             startActivity(Intent(this, PlayerSetupActivity::class.java))
         }

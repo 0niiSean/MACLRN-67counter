@@ -10,6 +10,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.view.PreviewView
@@ -58,6 +60,7 @@ class PosePreviewActivity : AppCompatActivity() {
     private lateinit var overlay: PoseOverlayView
     private lateinit var statusText: TextView
     private lateinit var startButton: Button
+    private lateinit var countdownText: TextView
     private lateinit var modelButton: Button
 
     private val requestCamera = registerForActivityResult(
@@ -73,7 +76,8 @@ class PosePreviewActivity : AppCompatActivity() {
             countdown -= 1
             if (countdown <= 0) beginRecording()
             else {
-                statusText.text = "Get ready $countdown"
+                statusText.text = "Get ready"
+                countdownText.text = countdown.toString()
                 ui.postDelayed(this, 1000L)
             }
         }
@@ -89,7 +93,7 @@ class PosePreviewActivity : AppCompatActivity() {
             } else {
                 val secondsLeft = (remainingMs + 999L) / 1000L
                 val count = activeCounter().count
-                statusText.text = "${secondsLeft}s left • $count reps"
+                statusText.text = "${secondsLeft}s left"
                 ui.postDelayed(this, 100L)
             }
         }
@@ -101,8 +105,20 @@ class PosePreviewActivity : AppCompatActivity() {
 
         overlay = findViewById(R.id.poseOverlay)
         statusText = findViewById(R.id.statusText)
+        countdownText = findViewById(R.id.countdownText)
         startButton = findViewById(R.id.startButton)
         modelButton = findViewById(R.id.modelButton)
+        val bottomPanel = findViewById<View>(R.id.bottomPanel)
+        val panelPaddingBottom = bottomPanel.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            bottomPanel.setPadding(
+                bottomPanel.paddingLeft, bottomPanel.paddingTop,
+                bottomPanel.paddingRight, panelPaddingBottom + bars.bottom,
+            )
+            overlay.topInsetPx = bars.top
+            insets
+        }
         val previewView = findViewById<PreviewView>(R.id.previewView)
         previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
         previewView.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
@@ -138,7 +154,9 @@ class PosePreviewActivity : AppCompatActivity() {
         modelCounter?.reset()
         phase = Phase.COUNTDOWN
         countdown = 3
-        statusText.text = "Get ready $countdown"
+        statusText.text = "Get ready"
+        countdownText.text = countdown.toString()
+        countdownText.visibility = View.VISIBLE
         render(repCompleted = false)
         ui.removeCallbacks(countdownTick)
         ui.postDelayed(countdownTick, 1000L)
@@ -152,7 +170,8 @@ class PosePreviewActivity : AppCompatActivity() {
         val now = SystemClock.uptimeMillis()
         recordingStartUptimeMs = now
         tracker.recordingOriginUptimeMs = now
-        statusText.text = "30s left • 0 reps"
+        countdownText.visibility = View.GONE
+        statusText.text = "30s left"
         render(repCompleted = false)
         ui.removeCallbacks(recordingTick)
         ui.post(recordingTick)
@@ -181,6 +200,7 @@ class PosePreviewActivity : AppCompatActivity() {
         }
 
         resultDialog.show()
+        resultDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         this.resultDialog = resultDialog
         startUpload(resultView, count)
     }
@@ -239,7 +259,8 @@ class PosePreviewActivity : AppCompatActivity() {
         phase = Phase.IDLE
         ruleCounter.reset()
         modelCounter?.reset()
-        statusText.text = "Point the phone so both arms stay in frame."
+        countdownText.visibility = View.GONE
+        statusText.text = "Step back so both arms fit in the picture, then tap Start."
         render(repCompleted = false)
     }
 
@@ -315,9 +336,9 @@ class PosePreviewActivity : AppCompatActivity() {
         modelButton.isEnabled = available
         modelButton.visibility = if (available) android.view.View.VISIBLE else android.view.View.GONE
         modelButton.text = when {
-            useModel -> "Using model"
-            available -> "Use model"
-            else -> "Rule count"
+            useModel -> "Smart counter on"
+            available -> "Use smart counter"
+            else -> "Basic counter"
         }
     }
 
