@@ -183,6 +183,7 @@ class PosePreviewActivity : AppCompatActivity() {
         phase = Phase.DONE
 
         android.util.Log.i("67counter", "Captured ${recordedFrames.size} pose frames")
+        modelCounter?.logTiming()
 
         val resultView = layoutInflater.inflate(R.layout.dialog_run_result, null)
         val label = if (count == 1) "rep" else "reps"

@@ -2,6 +2,8 @@ package com.sixseven.counter.counter
 
 import com.sixseven.counter.pose.LandmarkFrame
 import org.tensorflow.lite.Interpreter
+import android.util.Log
+import android.os.SystemClock
 import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
@@ -65,7 +67,9 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         }
         inputBuffer.rewind()
         outputBuffer.rewind()
+        val startNs = SystemClock.elapsedRealtimeNanos()
         interpreter.run(inputBuffer, outputBuffer)
+        recordTiming(SystemClock.elapsedRealtimeNanos() - startNs)
         outputBuffer.rewind()
 
         var score = 0f
@@ -92,7 +96,31 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         return false
     }
 
+    // Timing of interpreter.run, for the report. Read it in Logcat with the tag "67counter".
+    private var timedCalls = 0
+    private var timedTotalNs = 0L
+    private var timedMaxNs = 0L
+
+    private fun recordTiming(ns: Long) {
+        timedCalls += 1
+        timedTotalNs += ns
+        if (ns > timedMaxNs) timedMaxNs = ns
+        if (timedCalls % TIMING_LOG_EVERY == 0) logTiming()
+    }
+
+    /** Logs the average and slowest model call since the last reset. */
+    fun logTiming() {
+        if (timedCalls == 0) return
+        val avgMs = timedTotalNs / timedCalls / 1_000_000.0
+        val maxMs = timedMaxNs / 1_000_000.0
+        Log.i("67counter", "Model timing: %d calls, avg %.2f ms, max %.2f ms".format(timedCalls, avgMs, maxMs))
+    }
+
     override fun reset() {
+        logTiming()
+        timedCalls = 0
+        timedTotalNs = 0L
+        timedMaxNs = 0L
         count = 0
         _repEndMs.clear()
         window.clear()
@@ -110,6 +138,7 @@ class ModelCounter(modelFile: File) : RepCounter, AutoCloseable {
         const val DECODE_INDEX = 54
         const val PROBABILITY = 0.5f
         const val MIN_GAP_MS = 150L
+        private const val TIMING_LOG_EVERY = 100
         private const val NO_REP_YET = -1_000_000_000L
 
         private fun mapFile(file: File): ByteBuffer {
